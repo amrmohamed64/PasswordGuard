@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Hashing Demo - PasswordGuard{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h1>Password Hashing Demonstration</h1>
+    <p>
+        Type any <em>demo</em> password below (do not use a real one). The server will hash it
+        twice, each time with a new random salt. Nothing is saved to the database.
+    </p>
+
+    <form method="post" autocomplete="off" class="inline-form">
+        <label for="demo_password">Demo password</label>
+        <input id="demo_password" name="demo_password" type="text" maxlength="128" required>
+        <button type="submit">Hash it</button>
+    </form>
+
+    {% if result %}
+    <div class="result">
+        <p>Original password (shown only because you typed it here):
+           <code>{{ result.password }}</code></p>
+        <p class="note">&#10003; In a real account this value is never stored.</p>
+
+        {% for sample in result.samples %}
+        <h3>Attempt {{ loop.index }}</h3>
+        <p class="label">Random salt (hex)</p>
+        <code class="block">{{ sample.salt }}</code>
+        <p class="label">scrypt hash (hex)</p>
+        <code class="block">{{ sample.hash }}</code>
+        {% endfor %}
+
+        <p class="note">
+            Same password, but different salts &rarr; completely different hashes.
+            This is why two users with the same password do not have the same hash in the database.
+        </p>
+    </div>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>How does scrypt work?</h2>
+    <ol>
+        <li>The password and the salt go in as input.</li>
+        <li>scrypt fills a large block of memory (about {{ (128 * n * r) // (1024 * 1024) }} MB here)
+            with values that depend on each other.</li>
+        <li>It then reads that memory in an unpredictable order, mixing the values many times.</li>
+        <li>The output is a fixed-size hash ({{ hash_length }} bytes). It is a one-way result:
+            you cannot work backwards to the password.</li>
+    </ol>
+    <p>
+        Because it needs both time and memory, an attacker trying millions of guesses
+        (especially on GPUs or special hardware) is slowed down a lot.
+    </p>
+
+    <h3>Parameters used in this project</h3>
+    <ul>
+        <li><strong>N = {{ n }}</strong> &mdash; CPU/memory cost</li>
+        <li><strong>r = {{ r }}</strong> &mdash; block size</li>
+        <li><strong>p = {{ p }}</strong> &mdash; parallelization</li>
+        <li><strong>Salt length = {{ salt_length }} bytes</strong>, random for every user</li>
+        <li><strong>Hash length = {{ hash_length }} bytes</strong></li>
+    </ul>
+</section>
+{% endblock %}
